@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, ShieldAlert } from "lucide-react";
 import { startAttempt, saveAnswer, submitAttempt } from "@/lib/exam.functions";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/exam/$competitionId")({
 type AnswerState = Record<string, { option?: number; text?: string }>;
 
 function ExamPage() {
+  const { t } = useTranslation();
   const { competitionId } = Route.useParams();
   const navigate = useNavigate();
   const start = useServerFn(startAttempt);
@@ -66,14 +68,14 @@ function ExamPage() {
       submittedRef.current = true;
       toast.success(
         result?.needsReview
-          ? "Submitted. Written answers are queued for evaluation."
-          : `Submitted. Auto score: ${result?.autoScore ?? 0}`,
+          ? t("exam.submittedNeedsReview")
+          : t("exam.submittedScore", { score: result?.autoScore ?? 0 }),
       );
       navigate({ to: "/dashboard" });
     },
     onError: (mutationError: Error) => {
       submittedRef.current = false;
-      toast.error(mutationError.message);
+      toast.error(t("exam.submitError"));
     },
   });
 
@@ -112,7 +114,7 @@ function ExamPage() {
 
   useEffect(() => {
     if (remaining === 0 && attemptId && !submittedRef.current) {
-      toast.error("Time is up — submitting your exam.");
+      toast.error(t("exam.timeUp"));
       finish();
     }
   }, [remaining, attemptId, finish]);
@@ -125,7 +127,7 @@ function ExamPage() {
       setStrikes((prev) => {
         const next = prev + 1;
         if (next > MAX_STRIKES) {
-          toast.error("Exam auto-submitted: too many tab switches.");
+          toast.error(t("exam.tooManyTabSwitches"));
           finish();
         } else {
           setWarning(true);
@@ -168,19 +170,19 @@ function ExamPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p>Preparing your exam…</p>
+        <p>{t("exam.preparing")}</p>
       </div>
     );
   }
-  if (error) return <p className="py-20 text-center text-destructive">{(error as Error).message}</p>;
+  if (error) return <p className="py-20 text-center text-destructive">{t("exam.loadError")}</p>;
   if (!data) return null;
 
   if (data.locked) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <PageHeader title="Attempt already used" subtitle="Only one attempt per competition is allowed." />
+        <PageHeader title={t("exam.attemptUsedTitle")} subtitle={t("exam.attemptUsedSubtitle")} />
         <Button variant="gold" onClick={() => navigate({ to: "/dashboard" })}>
-          Back to dashboard
+          {t("exam.backToDashboard")}
         </Button>
       </div>
     );
@@ -190,11 +192,11 @@ function ExamPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <PageHeader
-          title="No questions yet"
-          subtitle="This competition has no published questions. Please contact the organisers."
+          title={t("exam.noQuestionsTitle")}
+          subtitle={t("exam.noQuestionsSubtitle")}
         />
         <Button variant="gold" onClick={() => navigate({ to: "/dashboard" })}>
-          Back to dashboard
+          {t("exam.backToDashboard")}
         </Button>
       </div>
     );
@@ -235,14 +237,16 @@ function ExamPage() {
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-destructive/95 px-6 text-center text-destructive-foreground">
           <ShieldAlert className="size-14" />
           <h2 className="font-display text-2xl font-bold">
-            Warning: you are not allowed to leave this tab
+            {t("exam.warningTitle")}
           </h2>
           <p className="max-w-md text-sm opacity-90">
-            Strike {Math.min(strikes, MAX_STRIKES + 1)} of {MAX_STRIKES + 1}. Leaving the exam tab
-            again will auto-submit your exam immediately.
+            {t("exam.strikeCount", {
+              current: Math.min(strikes, MAX_STRIKES + 1),
+              maximum: MAX_STRIKES + 1,
+            })}
           </p>
           <Button variant="gold" size="lg" onClick={() => setWarning(false)}>
-            Return to exam
+            {t("exam.returnToExam")}
           </Button>
         </div>
       )}
@@ -254,7 +258,9 @@ function ExamPage() {
               {(data.competition as any).title}
             </h1>
             <p className="text-xs text-muted-foreground">
-              {saveMutation.isPending ? "Saving…" : `Answered ${answeredCount} of ${questions.length}`}
+              {saveMutation.isPending
+                ? t("exam.saving")
+                : t("exam.answered", { answered: answeredCount, total: questions.length })}
             </p>
           </div>
           <Badge className="bg-gradient-gold text-accent-foreground font-mono text-base">
@@ -269,7 +275,7 @@ function ExamPage() {
             />
           </div>
           <span className="shrink-0 text-xs font-medium text-muted-foreground">
-            Question {safeIndex + 1} of {questions.length}
+            {t("exam.question", { current: safeIndex + 1, total: questions.length })}
           </span>
         </div>
       </div>
@@ -281,7 +287,7 @@ function ExamPage() {
               {safeIndex + 1}. {question.prompt}
             </p>
             <Badge variant="secondary" className="shrink-0">
-              {question.marks} marks
+              {t("exam.marks", { value: question.marks })}
             </Badge>
           </div>
 
@@ -310,7 +316,11 @@ function ExamPage() {
               onCopy={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
               onPaste={(e) => e.preventDefault()}
-              placeholder={question.word_limit ? `Word limit: ${question.word_limit}` : "Your answer"}
+              placeholder={
+                question.word_limit
+                  ? t("exam.wordLimit", { limit: question.word_limit })
+                  : t("exam.yourAnswer")
+              }
               onChange={(event) => persist(question.id, { text: event.target.value })}
             />
           )}
@@ -323,25 +333,25 @@ function ExamPage() {
           disabled={safeIndex === 0}
           onClick={() => setIndex((v) => Math.max(0, v - 1))}
         >
-          <ChevronLeft /> Previous
+          <ChevronLeft /> {t("exam.previous")}
         </Button>
 
         {isLast ? (
           <Button variant="gold" size="lg" disabled={submitMutation.isPending} onClick={finish}>
-            {submitMutation.isPending ? <Loader2 className="animate-spin" /> : null} Submit exam
+            {submitMutation.isPending ? <Loader2 className="animate-spin" /> : null} {t("exam.submitExam")}
           </Button>
         ) : (
           <Button
             variant="gold"
             onClick={() => setIndex((v) => Math.min(questions.length - 1, v + 1))}
           >
-            Next <ChevronRight />
+            {t("exam.next")} <ChevronRight />
           </Button>
         )}
       </div>
 
       <p className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-        <AlertTriangle className="size-3.5" /> Copying, right-click and tab switching are monitored.
+        <AlertTriangle className="size-3.5" /> {t("exam.antiCheatNotice")}
       </p>
     </div>
   );

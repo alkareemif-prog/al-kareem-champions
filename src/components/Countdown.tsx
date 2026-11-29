@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 function diff(target: string) {
   const ms = Math.max(0, new Date(target).getTime() - Date.now());
@@ -12,6 +13,7 @@ function diff(target: string) {
 }
 
 export function Countdown({ target, compact }: { target: string; compact?: boolean }) {
+  const { t } = useTranslation();
   const [time, setTime] = useState(() => diff(target));
 
   useEffect(() => {
@@ -21,17 +23,17 @@ export function Countdown({ target, compact }: { target: string; compact?: boole
   }, [target]);
 
   const cells = [
-    { label: "Days", value: time.days },
-    { label: "Hours", value: time.hours },
-    { label: "Minutes", value: time.minutes },
-    { label: "Seconds", value: time.seconds },
+    { label: t("time.days"), value: time.days },
+    { label: t("time.hours"), value: time.hours },
+    { label: t("time.minutes"), value: time.minutes },
+    { label: t("time.seconds"), value: time.seconds },
   ];
 
   if (compact) {
     return (
       <span className="font-display text-gold-deep font-semibold tabular-nums">
-        {time.days}d : {String(time.hours).padStart(2, "0")}h :{" "}
-        {String(time.minutes).padStart(2, "0")}m : {String(time.seconds).padStart(2, "0")}s
+        {time.days}{t("time.daysShort")} : {String(time.hours).padStart(2, "0")}{t("time.hoursShort")} :{" "}
+        {String(time.minutes).padStart(2, "0")}{t("time.minutesShort")} : {String(time.seconds).padStart(2, "0")}{t("time.secondsShort")}
       </span>
     );
   }

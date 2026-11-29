@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   LogOut,
   ShieldCheck,
@@ -36,11 +37,11 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
-const ROLE_LABEL: Record<string, string> = {
-  super_admin: "Super Admin",
-  competition_admin: "Competition Admin",
-  evaluator: "Evaluator",
-  competitor: "Competitor",
+const ROLE_LABEL_KEY: Record<string, string> = {
+  super_admin: "dashboard.roles.super_admin",
+  competition_admin: "dashboard.roles.competition_admin",
+  evaluator: "dashboard.roles.evaluator",
+  competitor: "dashboard.roles.competitor",
 };
 
 const STATUS_STYLE: Record<string, string> = {
@@ -50,6 +51,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 function DashboardPage() {
+  const { t, i18n } = useTranslation();
   const { user, roles, isAdmin, isEvaluator } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -92,7 +94,14 @@ function DashboardPage() {
     navigate({ to: "/auth", replace: true });
   }
 
-  const displayName = profile?.full_name_en ?? user?.email?.split("@")[0] ?? "participant";
+  const displayName = profile?.full_name_en ?? user?.email?.split("@")[0] ?? t("dashboard.participant");
+  const profileCategory = profile?.participant_category;
+  const categoryLabel =
+    profileCategory === "member"
+      ? t("categories.member")
+      : profileCategory === "general"
+        ? t("categories.general")
+        : profileCategory ?? t("categories.general");
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -101,10 +110,10 @@ function DashboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-gold-deep text-xs font-semibold tracking-[0.25em] uppercase">
-              Dashboard
+              {t("dashboard.title")}
             </p>
             <h1 className="font-display mt-1 text-2xl font-bold text-primary sm:text-3xl">
-              Welcome back, {displayName}
+              {t("dashboard.welcomeBack", { name: displayName })}
             </h1>
             <div className="mt-3 flex flex-wrap gap-2">
               {roles.map((role) =>
@@ -113,18 +122,18 @@ function DashboardPage() {
                     key={role}
                     className="bg-gradient-gold text-accent-foreground gap-1 border-0 shadow-gold"
                   >
-                    <Crown className="size-3.5" /> Super Admin
+                    <Crown className="size-3.5" /> {t("dashboard.roles.super_admin")}
                   </Badge>
                 ) : (
                   <Badge key={role} variant="secondary" className="text-primary">
-                    {ROLE_LABEL[role] ?? role.replace("_", " ")}
+                    {t(ROLE_LABEL_KEY[role] ?? role.replace("_", " "))}
                   </Badge>
                 ),
               )}
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={signOut}>
-            <LogOut /> Sign out
+            <LogOut /> {t("dashboard.signOut")}
           </Button>
         </div>
 
@@ -138,13 +147,13 @@ function DashboardPage() {
               <ShieldCheck className="size-6" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-lg font-semibold">Admin Workspace</p>
+              <p className="font-display text-lg font-semibold">{t("dashboard.adminWorkspace")}</p>
               <p className="text-sm text-primary-foreground/80">
-                Manage competitions, question banks, evaluations and certificates.
+                {t("dashboard.adminWorkspaceDescription")}
               </p>
             </div>
             <span className="text-gold-light inline-flex items-center gap-1 text-sm font-semibold">
-              Open <ArrowRight className="size-4" />
+              {t("dashboard.open")} <ArrowRight className="size-4" />
             </span>
           </Link>
         )}
@@ -155,7 +164,7 @@ function DashboardPage() {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <span className="text-gold-light inline-flex items-center gap-2 text-[0.65rem] tracking-[0.2em] uppercase">
-                  <IdCard className="size-4" /> Registration Number
+                  <IdCard className="size-4" /> {t("dashboard.registrationNumber")}
                 </span>
                 <img src={LOGO_URL} alt={`${FOUNDATION_NAME} logo`} className="h-9 w-9 object-contain" />
               </div>
@@ -166,7 +175,7 @@ function DashboardPage() {
                 <p className="font-medium">{profile?.full_name_en ?? displayName}</p>
                 <p className="text-primary-foreground/70">{user?.email}</p>
                 <p className="text-primary-foreground/70 capitalize">
-                  Category: {profile?.participant_category ?? "general"}
+                  {t("dashboard.category")}: {categoryLabel}
                 </p>
               </div>
             </CardContent>
@@ -174,46 +183,46 @@ function DashboardPage() {
 
           <Card className="rounded-2xl border-border/60 bg-card shadow-sm lg:col-span-2">
             <CardContent className="p-6">
-              <h2 className="font-display text-base font-semibold text-primary">Quick actions</h2>
+              <h2 className="font-display text-base font-semibold text-primary">{t("dashboard.quickActions")}</h2>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button asChild variant="gold" size="sm">
                   <Link to="/profile">
-                    <Settings /> Registration details
+                    <Settings /> {t("dashboard.registrationDetails")}
                   </Link>
                 </Button>
                 <Button asChild variant="goldOutline" size="sm">
                   <Link to="/certificates">
-                    <Award /> My certificates
+                    <Award /> {t("dashboard.myCertificates")}
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="sm">
                   <Link to="/events">
-                    <CalendarDays /> Browse events
+                    <CalendarDays /> {t("dashboard.browseEvents")}
                   </Link>
                 </Button>
                 {isEvaluator && (
                   <Button asChild variant="outline" size="sm">
                     <Link to="/evaluate">
-                      <ClipboardList /> Evaluation panel
+                      <ClipboardList /> {t("dashboard.evaluationPanel")}
                     </Link>
                   </Button>
                 )}
                 {isAdmin && !isSuperAdmin && (
                   <Button asChild variant="emerald" size="sm">
                     <Link to="/admin">
-                      <ShieldCheck /> Admin
+                      <ShieldCheck /> {t("dashboard.admin")}
                     </Link>
                   </Button>
                 )}
               </div>
               <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-                <MiniStat label="Attempts" value={attempts?.length ?? 0} />
+                <MiniStat label={t("dashboard.attempts")} value={attempts?.length ?? 0} />
                 <MiniStat
-                  label="Evaluated"
+                  label={t("dashboard.evaluated")}
                   value={(attempts ?? []).filter((a: any) => a.status === "evaluated").length}
                 />
                 <MiniStat
-                  label="Pending"
+                  label={t("dashboard.pending")}
                   value={(attempts ?? []).filter((a: any) => a.status !== "evaluated").length}
                 />
               </div>
@@ -222,7 +231,7 @@ function DashboardPage() {
         </div>
 
         {/* Attempts */}
-        <h2 className="font-display mt-10 mb-4 text-lg font-semibold text-primary">My attempts</h2>
+        <h2 className="font-display mt-10 mb-4 text-lg font-semibold text-primary">{t("dashboard.myAttempts")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {(attempts ?? []).map((attempt: any) => {
             const published = attempt.competitions?.results_published;
@@ -238,7 +247,7 @@ function DashboardPage() {
                         STATUS_STYLE[attempt.status] ?? "bg-muted text-muted-foreground border-border"
                       }`}
                     >
-                      {String(attempt.status).replace("_", " ")}
+                      {t(`dashboard.status.${attempt.status}`, { defaultValue: t("dashboard.status.unknown") })}
                     </span>
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
@@ -247,7 +256,7 @@ function DashboardPage() {
                         {published ? attempt.total_score : "—"}
                       </p>
                       <p className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
-                        Score
+                        {t("dashboard.score")}
                       </p>
                     </div>
                     <div className="rounded-xl bg-muted/60 py-2">
@@ -255,21 +264,23 @@ function DashboardPage() {
                         {published && attempt.rank ? `#${attempt.rank}` : "—"}
                       </p>
                       <p className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
-                        Rank
+                        {t("dashboard.rank")}
                       </p>
                     </div>
                     <div className="rounded-xl bg-muted/60 py-2">
                       <p className="text-sm font-medium text-primary">
-                        {new Date(attempt.submitted_at ?? attempt.started_at).toLocaleDateString()}
+                        {new Date(attempt.submitted_at ?? attempt.started_at).toLocaleDateString(
+                          i18n.resolvedLanguage === "bn" ? "bn-BD" : "en-US",
+                        )}
                       </p>
                       <p className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
-                        Date
+                        {t("dashboard.date")}
                       </p>
                     </div>
                   </div>
                   {!published && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                      Result pending publication by the administration.
+                      {t("dashboard.resultPending")}
                     </p>
                   )}
                 </CardContent>
@@ -282,10 +293,10 @@ function DashboardPage() {
             <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
               <Trophy className="text-gold-deep size-8" />
               <p className="text-muted-foreground">
-                You have not attempted any competition yet.
+                {t("dashboard.noAttempts")}
               </p>
               <Button asChild variant="gold" size="sm">
-                <Link to="/events">Browse events</Link>
+                <Link to="/events">{t("dashboard.browseEvents")}</Link>
               </Button>
             </CardContent>
           </Card>

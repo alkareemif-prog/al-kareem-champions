@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { Facebook, Youtube, Mail, Phone, ExternalLink } from "lucide-react";
 import {
   FOUNDATION_EMAIL,
@@ -9,28 +10,34 @@ import {
 } from "@/lib/brand";
 
 export function SiteFooter() {
+  const { t } = useTranslation();
+
   return (
     <footer className="mt-20 bg-gradient-emerald text-primary-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-6 md:grid-cols-3 md:gap-12">
         <div>
           <div className="flex items-center gap-3">
-            <img src={LOGO_URL} alt={`${FOUNDATION_NAME} logo`} className="h-14 w-14 object-contain" />
+            <img
+              src={LOGO_URL}
+              alt={t("common.foundationLogo", { name: FOUNDATION_NAME })}
+              className="h-14 w-14 object-contain"
+            />
             <span className="font-display text-lg font-semibold">{FOUNDATION_NAME}</span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-primary-foreground/75">
-            মেধা ও মননের লড়াইয়ে সবার জন্য একটি সম্মানজনক প্ল্যাটফর্ম।
+            {t("footer.tagline")}
           </p>
         </div>
 
         <div className="space-y-3 text-sm">
           <h3 className="font-display text-gold-light text-xs font-semibold tracking-[0.18em] uppercase">
-            Contact
+            {t("footer.contact")}
           </h3>
           <p className="flex items-center gap-2.5 text-primary-foreground/85">
             <Mail className="size-4 shrink-0 opacity-80" /> {FOUNDATION_EMAIL}
           </p>
           <p className="flex items-center gap-2.5 text-primary-foreground/85">
-            <Phone className="size-4 shrink-0 opacity-80" /> {FOUNDATION_HELPLINE} (Helpline)
+            <Phone className="size-4 shrink-0 opacity-80" /> {FOUNDATION_HELPLINE} ({t("common.helpline")})
           </p>
           <div className="flex gap-4 pt-2">
             <a href={MAIN_SITE_URL} aria-label="Facebook" className="hover:text-gold-light">
@@ -44,19 +51,19 @@ export function SiteFooter() {
 
         <div className="space-y-3 text-sm">
           <h3 className="font-display text-gold-light text-xs font-semibold tracking-[0.18em] uppercase">
-            Quick Links
+            {t("footer.quickLinks")}
           </h3>
           <Link to="/rules" className="block text-primary-foreground/85 transition-colors hover:text-gold-light">
-            Rules &amp; Regulations
+            {t("footer.rules")}
           </Link>
           <Link to="/faq" className="block text-primary-foreground/85 transition-colors hover:text-gold-light">
-            FAQ
+            {t("footer.faq")}
           </Link>
           <Link to="/privacy" className="block text-primary-foreground/85 transition-colors hover:text-gold-light">
-            Privacy Policy
+            {t("footer.privacy")}
           </Link>
           <Link to="/verify" className="block text-primary-foreground/85 transition-colors hover:text-gold-light">
-            Certificate Verification
+            {t("footer.certificateVerification")}
           </Link>
           <a
             href={MAIN_SITE_URL}
@@ -64,12 +71,12 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             className="text-gold-light inline-flex items-center gap-1 pt-2 font-medium"
           >
-            Visit Our Main Foundation Website <ExternalLink className="size-4" />
+            {t("footer.visitMain")} <ExternalLink className="size-4" />
           </a>
         </div>
       </div>
       <div className="border-t border-primary-foreground/15 py-4 text-center text-xs text-primary-foreground/70">
-        © {new Date().getFullYear()} {FOUNDATION_NAME}. All rights reserved.
+        © {new Date().getFullYear()} {FOUNDATION_NAME}. {t("footer.allRightsReserved")}
       </div>
     </footer>
   );

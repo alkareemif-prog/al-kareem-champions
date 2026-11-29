@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Internationalization
+- Keep bilingual UI strings in `src/lib/i18n.ts`, use `useTranslation()` in views, and restore persisted language only after hydration so server and browser markup stay consistent.

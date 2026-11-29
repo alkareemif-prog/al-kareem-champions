@@ -15,6 +15,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { i18n, restoreAppLanguage } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +134,16 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  useEffect(() => {
+    const syncDocumentLanguage = (language: string) => {
+      document.documentElement.lang = language === "bn" ? "bn" : "en";
+    };
+    syncDocumentLanguage(i18n.resolvedLanguage ?? "en");
+    i18n.on("languageChanged", syncDocumentLanguage);
+    void restoreAppLanguage();
+    return () => i18n.off("languageChanged", syncDocumentLanguage);
+  }, []);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
