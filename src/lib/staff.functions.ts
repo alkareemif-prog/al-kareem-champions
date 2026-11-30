@@ -171,7 +171,7 @@ export const listAdminCompetitions = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("competitions")
       .select(
-        "id, title, comp_type, category, status, duration_minutes, negative_marking, results_published, exam_start, exam_end, questions(id, prompt, q_type, marks, options, correct_option, word_limit, position)",
+        "id, title, comp_type, category, status, duration_minutes, seconds_per_question, negative_marking, results_published, exam_start, exam_end, questions(id, prompt, q_type, marks, options, correct_option, word_limit, position)",
       )
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -191,6 +191,7 @@ export const createCompetition = createServerFn({ method: "POST" })
         exam_start: z.string().optional(),
         exam_end: z.string().optional(),
         duration_minutes: z.number().int().min(1).max(600),
+        seconds_per_question: z.number().int().min(1).max(600).nullable().optional(),
         negative_marking: z.boolean(),
         negative_mark_value: z.number().min(0).max(10),
         status: z.enum(["draft", "published"]),
@@ -210,6 +211,7 @@ export const createCompetition = createServerFn({ method: "POST" })
         exam_start: data.exam_start || null,
         exam_end: data.exam_end || null,
         duration_minutes: data.duration_minutes,
+        seconds_per_question: data.seconds_per_question ?? null,
         negative_marking: data.negative_marking,
         negative_mark_value: data.negative_mark_value,
         status: data.status,
@@ -219,6 +221,38 @@ export const createCompetition = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
     return row;
+  });
+
+export const getCompetitionAttempts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ competitionId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertStaff(context.supabase, context.userId, ["super_admin", "competition_admin"]);
+    const { data: attempts, error } = await context.supabase
+      .from("exam_attempts")
+      .select("id, user_id, status, total_score, rank, started_at, submitted_at")
+      .eq("competition_id", data.competitionId)
+      .neq("status", "in_progress")
+      .order("submitted_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    if (!attempts?.length) return [];
+
+    const userIds = [...new Set(attempts.map((attempt) => attempt.user_id))];
+    const { data: profiles, error: profileError } = await context.supabase
+      .from("profiles")
+      .select("id, registration_number, full_name_en, full_name_bn")
+      .in("id", userIds);
+    if (profileError) throw new Error(profileError.message);
+
+    const profilesById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    return attempts.map((attempt) => {
+      const profile = profilesById.get(attempt.user_id);
+      return {
+        ...attempt,
+        participant_name: profile?.full_name_en ?? profile?.full_name_bn ?? "Participant",
+        registration_number: profile?.registration_number ?? null,
+      };
+    });
   });
 
 export const setCompetitionStatus = createServerFn({ method: "POST" })

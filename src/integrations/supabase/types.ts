@@ -173,6 +173,7 @@ export type Database = {
           reg_end: string | null
           reg_start: string | null
           results_published: boolean
+          seconds_per_question: number | null
           status: string
           title: string
           updated_at: string
@@ -193,6 +194,7 @@ export type Database = {
           reg_end?: string | null
           reg_start?: string | null
           results_published?: boolean
+          seconds_per_question?: number | null
           status?: string
           title: string
           updated_at?: string
@@ -213,6 +215,7 @@ export type Database = {
           reg_end?: string | null
           reg_start?: string | null
           results_published?: boolean
+          seconds_per_question?: number | null
           status?: string
           title?: string
           updated_at?: string
@@ -262,6 +265,57 @@ export type Database = {
             columns: ["competition_id"]
             isOneToOne: false
             referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proctoring_logs: {
+        Row: {
+          attempt_id: string
+          details: Json
+          duration_seconds: number | null
+          event_type: string
+          id: string
+          occurred_at: string
+          question_id: string | null
+          snapshot_path: string | null
+          user_id: string
+        }
+        Insert: {
+          attempt_id: string
+          details?: Json
+          duration_seconds?: number | null
+          event_type: string
+          id?: string
+          occurred_at?: string
+          question_id?: string | null
+          snapshot_path?: string | null
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          details?: Json
+          duration_seconds?: number | null
+          event_type?: string
+          id?: string
+          occurred_at?: string
+          question_id?: string | null
+          snapshot_path?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proctoring_logs_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "exam_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proctoring_logs_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
             referencedColumns: ["id"]
           },
         ]

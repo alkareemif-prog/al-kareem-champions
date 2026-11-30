@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796020080804,
+      "tag": "0000_add_exam_proctoring_and_question_timer",
+      "breakpoints": true
+    }
+  ]
+}

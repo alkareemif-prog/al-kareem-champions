@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   createCompetition,
   createQuestion,
+  getCompetitionAttempts,
   getAdminStats,
   listAdminCompetitions,
   publishResults,
@@ -20,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ProctoringIntegrityReport } from "@/components/ProctoringIntegrityReport";
+import { isValidSecondsPerQuestion } from "@/lib/exam-proctoring";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -43,6 +47,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const QUESTION_TYPES = ["mcq", "short", "written"] as const;
 
 function AdminPage() {
+  const { t } = useTranslation();
   const stats = useServerFn(getAdminStats);
   const list = useServerFn(listAdminCompetitions);
   const addCompetition = useServerFn(createCompetition);
@@ -67,6 +72,7 @@ function AdminPage() {
     exam_start: "",
     exam_end: "",
     duration_minutes: 30,
+    seconds_per_question: "" as number | "",
     negative_marking: false,
     negative_mark_value: 0.25,
     status: "published" as "draft" | "published",
@@ -93,6 +99,8 @@ function AdminPage() {
         data: {
           ...form,
           duration_minutes: Number(form.duration_minutes),
+          seconds_per_question:
+            form.seconds_per_question === "" ? null : Number(form.seconds_per_question),
           negative_mark_value: Number(form.negative_mark_value),
         },
       }),
@@ -259,6 +267,27 @@ function AdminPage() {
             />
           </div>
           <div>
+            <Label htmlFor="seconds-per-question">{t("admin.secondsPerQuestion")}</Label>
+            <Input
+              id="seconds-per-question"
+              type="number"
+              min={1}
+              max={600}
+              value={form.seconds_per_question}
+              placeholder={t("admin.secondsPerQuestionOff")}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  seconds_per_question:
+                    event.target.value === "" ? "" : Number(event.target.value),
+                })
+              }
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("admin.secondsPerQuestionHint")}
+            </p>
+          </div>
+          <div>
             <Label htmlFor="negvalue">Negative mark value</Label>
             <Input
               id="negvalue"
@@ -281,6 +310,12 @@ function AdminPage() {
             <Button
               variant="gold"
               disabled={!form.title || createComp.isPending}
+              disabled={
+                !form.title ||
+                createComp.isPending ||
+                (form.seconds_per_question !== "" &&
+                  !isValidSecondsPerQuestion(form.seconds_per_question))
+              }
               onClick={() => createComp.mutate()}
             >
               {createComp.isPending ? "Creating…" : "Create competition"}
@@ -440,6 +475,7 @@ function AdminPage() {
                       {addQ.isPending ? "Saving…" : "Add question"}
                     </Button>
                   </div>
+                  <CompetitionIntegrityReports competitionId={comp.id} />
                 </div>
               )}
             </CardContent>
@@ -447,5 +483,51 @@ function AdminPage() {
         ))}
       </div>
     </div>
+  );
+}
+
+function CompetitionIntegrityReports({ competitionId }: { competitionId: string }) {
+  const { t } = useTranslation();
+  const listAttempts = useServerFn(getCompetitionAttempts);
+  const attemptsQuery = useQuery({
+    queryKey: ["competition-integrity-attempts", competitionId],
+    retry: false,
+    queryFn: () => listAttempts({ data: { competitionId } }),
+  });
+
+  return (
+    <section className="mt-8 border-t pt-6">
+      <h3 className="mb-4 text-base font-semibold text-primary">
+        {t("admin.integrity.title")}
+      </h3>
+      {attemptsQuery.isLoading ? (
+        <p className="text-sm text-muted-foreground">{t("admin.integrity.loading")}</p>
+      ) : attemptsQuery.error ? (
+        <p className="text-sm text-destructive">{t("admin.integrity.error")}</p>
+      ) : (attemptsQuery.data?.length ?? 0) === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("admin.integrity.noAttempts")}</p>
+      ) : (
+        <div className="space-y-3">
+          {attemptsQuery.data?.map((attempt) => (
+            <div
+              key={attempt.id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{attempt.participant_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {attempt.registration_number ?? t("admin.integrity.noRegistrationNumber")} · {attempt.status}
+                </p>
+              </div>
+              <ProctoringIntegrityReport
+                attemptId={attempt.id}
+                participantName={attempt.participant_name}
+                registrationNumber={attempt.registration_number}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
