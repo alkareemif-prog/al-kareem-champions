@@ -141,8 +141,14 @@ function RootComponent() {
     };
     syncDocumentLanguage(i18n.resolvedLanguage ?? "en");
     i18n.on("languageChanged", syncDocumentLanguage);
-    void restoreAppLanguage();
-    return () => i18n.off("languageChanged", syncDocumentLanguage);
+    const firstFrame = window.requestAnimationFrame(() => {
+      const hydrationFrame = window.requestAnimationFrame(() => void restoreAppLanguage());
+      window.cancelAnimationFrame(firstFrame);
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      i18n.off("languageChanged", syncDocumentLanguage);
+    };
   }, []);
 
   useEffect(() => {

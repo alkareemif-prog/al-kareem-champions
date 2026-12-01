@@ -12,7 +12,9 @@ export const startAttempt = createServerFn({ method: "POST" })
     const supabase = context.supabase;
     const { data: comp, error: compError } = await supabase
       .from("competitions")
-      .select("id, title, duration_minutes, exam_start, exam_end, status, negative_marking")
+      .select(
+        "id, title, duration_minutes, seconds_per_question, exam_start, exam_end, status, negative_marking",
+      )
       .eq("id", data.competitionId)
       .maybeSingle();
     if (compError) throw new Error(compError.message);
@@ -30,6 +32,7 @@ export const startAttempt = createServerFn({ method: "POST" })
     }
 
     let attempt = existing;
+    let newlyCreated = false;
     if (!attempt) {
       const { data: created, error } = await supabase
         .from("exam_attempts")
@@ -38,7 +41,10 @@ export const startAttempt = createServerFn({ method: "POST" })
         .single();
       if (error) throw new Error(error.message);
       attempt = created;
+      newlyCreated = true;
     }
+    if (!attempt) throw new Error("Unable to start this attempt");
+    const activeAttempt = attempt;
 
     // Questions are RLS-restricted to staff, so read them server-side with the
     // privileged client — the caller is already authenticated above and we only
@@ -55,15 +61,90 @@ export const startAttempt = createServerFn({ method: "POST" })
     const { data: answers } = await supabase
       .from("answers")
       .select("question_id, selected_option, text_answer")
-      .eq("attempt_id", attempt!.id);
+      .eq("attempt_id", activeAttempt.id);
+
+    const { data: questionProgress } = await supabase
+      .from("proctoring_logs")
+      .select("question_id, occurred_at, details")
+      .eq("attempt_id", activeAttempt.id)
+      .eq("event_type", "question_time")
+      .order("occurred_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
     return {
       locked: false as const,
-      attempt: attempt!,
+      attempt: activeAttempt,
       competition: comp,
       questions: questions ?? [],
       answers: answers ?? [],
+      questionProgress,
+      newlyCreated,
     };
+  });
+
+export const recordProctoringEvent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        attemptId: z.string().uuid(),
+        eventType: z.enum([
+          "camera_consent",
+          "camera_snapshot",
+          "camera_interrupted",
+          "tab_hidden",
+          "window_blur",
+          "fullscreen_exit",
+          "question_time",
+          "exam_started",
+          "exam_submitted",
+        ]),
+        questionId: z.string().uuid().optional(),
+        durationSeconds: z.number().int().min(0).max(3600).optional(),
+        details: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: attempt, error: attemptError } = await context.supabase
+      .from("exam_attempts")
+      .select("id, competition_id, user_id, status")
+      .eq("id", data.attemptId)
+      .maybeSingle();
+    if (attemptError) throw new Error(attemptError.message);
+    if (!attempt || attempt.user_id !== context.userId) throw new Error("Attempt not found");
+    if (attempt.status !== "in_progress") throw new Error("This attempt is already submitted");
+
+    if (data.eventType === "question_time" && !data.questionId) {
+      throw new Error("A question is required for timing events");
+    }
+    if (data.questionId) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: question, error: questionError } = await supabaseAdmin
+        .from("questions")
+        .select("id")
+        .eq("id", data.questionId)
+        .eq("competition_id", attempt.competition_id)
+        .maybeSingle();
+      if (questionError) throw new Error(questionError.message);
+      if (!question) throw new Error("Question not found for this competition");
+    }
+
+    const { data: event, error } = await context.supabase
+      .from("proctoring_logs")
+      .insert({
+        attempt_id: attempt.id,
+        user_id: context.userId,
+        event_type: data.eventType,
+        question_id: data.questionId ?? null,
+        duration_seconds: data.durationSeconds ?? null,
+        details: data.details ?? {},
+      })
+      .select("occurred_at")
+      .single();
+    if (error) throw new Error(error.message);
+    return { occurredAt: event.occurred_at };
   });
 
 export const saveAnswer = createServerFn({ method: "POST" })
@@ -168,6 +249,14 @@ export const submitAttempt = createServerFn({ method: "POST" })
       })
       .eq("id", attempt.id);
     if (error) throw new Error(error.message);
+
+    const { error: logError } = await supabase.from("proctoring_logs").insert({
+      attempt_id: attempt.id,
+      user_id: context.userId,
+      event_type: "exam_submitted",
+      details: { needsReview },
+    });
+    if (logError) console.error("Could not record exam submission event", logError);
 
     return { alreadySubmitted: false, autoScore, needsReview };
   });

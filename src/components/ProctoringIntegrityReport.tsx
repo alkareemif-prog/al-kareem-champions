@@ -15,12 +15,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-const VIOLATION_TYPES = [
+const VIOLATION_TYPES = new Set<string>([
   "camera_interrupted",
   "tab_hidden",
   "window_blur",
   "fullscreen_exit",
-];
+]);
 
 type IntegrityReportProps = {
   attemptId: string;
@@ -47,7 +47,9 @@ export function ProctoringIntegrityReport({
         .order("occurred_at", { ascending: true });
       if (error) throw new Error(error.message);
 
-      const questionIds = [...new Set((events ?? []).flatMap((event) => event.question_id ?? []))];
+      const questionIds = [
+        ...new Set((events ?? []).flatMap((event) => (event.question_id ? [event.question_id] : []))),
+      ];
       const questionPrompts: Record<string, string> = {};
       if (questionIds.length > 0) {
         const { data: questions } = await supabase
@@ -75,13 +77,13 @@ export function ProctoringIntegrityReport({
       return {
         events: events ?? [],
         questionPrompts,
-        snapshots: snapshots.filter((snapshot) => snapshot !== null),
+        snapshots: snapshots.flatMap((snapshot) => (snapshot ? [snapshot] : [])),
       };
     },
   });
 
   const events = reportQuery.data?.events ?? [];
-  const violations = events.filter((event) => VIOLATION_TYPES.includes(event.event_type));
+  const violations = events.filter((event) => VIOLATION_TYPES.has(event.event_type));
   const trust = getTrustAssessment(violations.length);
   const questionTimes = new Map<string, number>();
   for (const event of events) {

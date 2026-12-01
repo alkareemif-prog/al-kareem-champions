@@ -1,4 +1,10 @@
 export type TrustBand = "clean" | "medium" | "high";
+export type QuestionProgressPhase = "started" | "finished";
+export type QuestionProgressEvent = {
+  question_id: string | null;
+  occurred_at: string;
+  details: unknown;
+};
 
 export function isValidSecondsPerQuestion(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 600;
@@ -37,4 +43,45 @@ export function getTrustAssessment(violationCount: number): { score: number; ban
   if (count === 0) return { score: 100, band: "clean" };
   if (count <= 2) return { score: Math.max(0, 100 - count * 25), band: "medium" };
   return { score: Math.max(0, 100 - count * 25), band: "high" };
+}
+
+export function getQuestionProgressPhase(details: unknown): QuestionProgressPhase | null {
+  if (typeof details !== "object" || details === null || !("phase" in details)) return null;
+  const phase = (details as { phase?: unknown }).phase;
+  return phase === "started" || phase === "finished" ? phase : null;
+}
+
+export function getQuestionIndexFromProgress(
+  questionIds: readonly string[],
+  progress: QuestionProgressEvent | null | undefined,
+): number {
+  if (questionIds.length === 0 || !progress?.question_id) return 0;
+  const currentIndex = questionIds.indexOf(progress.question_id);
+  if (currentIndex < 0) return 0;
+  if (getQuestionProgressPhase(progress.details) === "finished") {
+    return Math.min(currentIndex + 1, questionIds.length - 1);
+  }
+  return currentIndex;
+}
+
+export function getQuestionProgressStartedAt(
+  progress: QuestionProgressEvent | null | undefined,
+): number | null {
+  if (!progress || getQuestionProgressPhase(progress.details) !== "started") return null;
+  const startedAt = Date.parse(progress.occurred_at);
+  return Number.isFinite(startedAt) ? startedAt : null;
+}
+
+export function getQuestionSecondsRemaining(
+  startedAt: number,
+  secondsPerQuestion: number,
+  now = Date.now(),
+): number | null {
+  if (!Number.isFinite(startedAt) || !isValidSecondsPerQuestion(secondsPerQuestion)) return null;
+  return Math.max(0, Math.ceil((startedAt + secondsPerQuestion * 1000 - now) / 1000));
+}
+
+export function getNextSequentialQuestionIndex(currentIndex: number, questionCount: number): number {
+  if (!Number.isInteger(questionCount) || questionCount <= 0) return 0;
+  return Math.min(Math.max(0, Math.floor(currentIndex)) + 1, questionCount - 1);
 }
