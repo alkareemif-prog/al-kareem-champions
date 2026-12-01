@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { BadgeCheck, XCircle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { verifyCertificate } from "@/lib/certificates.functions";
 import { PageHeader } from "@/components/PageHeader";
 import { VerifyBox } from "@/components/VerifyBox";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,21 +28,12 @@ export const Route = createFileRoute("/verify")({
 
 function VerifyPage() {
   const { code } = Route.useSearch();
+  const lookupCertificate = useServerFn(verifyCertificate);
 
   const { data, isFetching } = useQuery({
     queryKey: ["verify", code],
     enabled: Boolean(code),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("certificates")
-        .select(
-          "id, participant_name, registration_number, competition_title, score, rank, verification_code, issued_at",
-        )
-        .or(`verification_code.eq.${code},registration_number.eq.${code}`)
-        .limit(5);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => lookupCertificate({ data: { code: code ?? "" } }),
   });
 
   return (

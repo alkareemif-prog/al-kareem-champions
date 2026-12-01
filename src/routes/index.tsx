@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
   Trophy,
@@ -16,6 +17,10 @@ import {
 } from "lucide-react";
 import heroImage from "@/assets/hero.jpg";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  getPublicCertificateCount,
+  getPublicCertificateWinners,
+} from "@/lib/certificates.functions";
 import { Countdown } from "@/components/Countdown";
 import { CompetitionCard, type Competition } from "@/components/CompetitionCard";
 import { VerifyBox } from "@/components/VerifyBox";
@@ -47,6 +52,8 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { t } = useTranslation();
+  const loadWinners = useServerFn(getPublicCertificateWinners);
+  const loadCertificateCount = useServerFn(getPublicCertificateCount);
   const { data: competitions } = useQuery({
     queryKey: ["competitions", "published"],
     queryFn: async () => {
@@ -64,16 +71,7 @@ function Index() {
 
   const { data: winners } = useQuery({
     queryKey: ["wall-of-fame"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("certificates")
-        .select("id, participant_name, competition_title, score, rank")
-        .lte("rank", 3)
-        .order("issued_at", { ascending: false })
-        .limit(6);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => loadWinners(),
   });
 
   const { data: stats } = useQuery({
@@ -84,9 +82,9 @@ function Index() {
           .from("competitions")
           .select("id", { count: "exact", head: true })
           .eq("status", "published"),
-        supabase.from("certificates").select("id", { count: "exact", head: true }),
+        loadCertificateCount(),
       ]);
-      return { competitions: comps.count ?? 0, certificates: certs.count ?? 0 };
+      return { competitions: comps.count ?? 0, certificates: certs.certificates };
     },
   });
 

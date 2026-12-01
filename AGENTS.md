@@ -11,3 +11,6 @@
 
 ## Internationalization
 - Keep bilingual UI strings in `src/lib/i18n.ts`, use `useTranslation()` in views, and restore persisted language only after hydration so server and browser markup stay consistent.
+
+## Certificate access
+- Keep public certificate responses field-limited and issue private asset links only after verifying certificate ownership, preserving verification without exposing stored files.

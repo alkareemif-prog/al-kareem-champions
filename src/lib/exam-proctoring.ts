@@ -23,7 +23,10 @@ export function deterministicShuffle<T>(items: readonly T[], seed: string): T[] 
 
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(random() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    const current = shuffled[index] as T;
+    const swap = shuffled[swapIndex] as T;
+    shuffled[index] = swap;
+    shuffled[swapIndex] = current;
   }
 
   return shuffled;

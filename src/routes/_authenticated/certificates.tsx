@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import QRCode from "qrcode";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getCertificateDownloadData } from "@/lib/certificates.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/certificates")({
 
 function CertificatesPage() {
   const { user } = useAuth();
+  const getDownloadData = useServerFn(getCertificateDownloadData);
 
   const { data } = useQuery({
     queryKey: ["my-certificates", user?.id],
@@ -41,24 +44,11 @@ function CertificatesPage() {
   });
 
   async function download(certificate: any) {
-    const { data: template } = await supabase
-      .from("certificate_templates")
-      .select("background_url, fields")
-      .eq("competition_id", certificate.competition_id)
-      .maybeSingle();
-
-    let backgroundUrl: string | null = null;
-    if (template?.background_url) {
-      const { data: signed } = await supabase.storage
-        .from("certificate-assets")
-        .createSignedUrl(template.background_url, 120);
-      backgroundUrl = signed?.signedUrl ?? null;
-    }
-
     try {
+      const downloadData = await getDownloadData({ data: { certificateId: certificate.id } });
       await generateCertificatePdf(certificate, {
-        backgroundUrl,
-        fields: (template?.fields as TemplateField[] | null) ?? DEFAULT_FIELDS,
+        backgroundUrl: downloadData.backgroundUrl,
+        fields: (downloadData.fields as TemplateField[] | null) ?? DEFAULT_FIELDS,
       });
     } catch {
       toast.error("Could not build the certificate PDF. Please try again.");

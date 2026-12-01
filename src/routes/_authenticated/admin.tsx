@@ -309,7 +309,6 @@ function AdminPage() {
           <div className="sm:col-span-2">
             <Button
               variant="gold"
-              disabled={!form.title || createComp.isPending}
               disabled={
                 !form.title ||
                 createComp.isPending ||

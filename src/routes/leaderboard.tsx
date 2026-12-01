@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getPublicLeaderboard } from "@/lib/certificates.functions";
 import { PageHeader } from "@/components/PageHeader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,17 +22,10 @@ export const Route = createFileRoute("/leaderboard")({
 });
 
 function LeaderboardPage() {
+  const loadLeaderboard = useServerFn(getPublicLeaderboard);
   const { data } = useQuery({
     queryKey: ["leaderboard"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("certificates")
-        .select("id, participant_name, registration_number, competition_title, score, rank")
-        .order("rank", { ascending: true })
-        .limit(100);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => loadLeaderboard(),
   });
 
   return (
