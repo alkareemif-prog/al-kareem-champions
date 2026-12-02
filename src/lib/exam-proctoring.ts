@@ -6,6 +6,12 @@ export type QuestionProgressEvent = {
   details: unknown;
 };
 
+export const MAX_EXAM_VIOLATIONS = 3;
+
+export function shouldAutoSubmitForViolationCount(violationCount: number): boolean {
+  return Math.max(0, Math.floor(violationCount)) >= MAX_EXAM_VIOLATIONS;
+}
+
 export function isValidSecondsPerQuestion(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 600;
 }

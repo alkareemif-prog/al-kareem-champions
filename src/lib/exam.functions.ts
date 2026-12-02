@@ -63,14 +63,25 @@ export const startAttempt = createServerFn({ method: "POST" })
       .select("question_id, selected_option, text_answer")
       .eq("attempt_id", activeAttempt.id);
 
-    const { data: questionProgress } = await supabase
-      .from("proctoring_logs")
-      .select("question_id, occurred_at, details")
-      .eq("attempt_id", activeAttempt.id)
-      .eq("event_type", "question_time")
-      .order("occurred_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [progressResult, violationsResult] = await Promise.all([
+      supabase
+        .from("proctoring_logs")
+        .select("question_id, occurred_at, details")
+        .eq("attempt_id", activeAttempt.id)
+        .eq("user_id", context.userId)
+        .eq("event_type", "question_time")
+        .order("occurred_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("proctoring_logs")
+        .select("event_type")
+        .eq("attempt_id", activeAttempt.id)
+        .eq("user_id", context.userId)
+        .in("event_type", ["camera_interrupted", "tab_hidden", "window_blur", "fullscreen_exit"]),
+    ]);
+    if (progressResult.error) throw new Error(progressResult.error.message);
+    if (violationsResult.error) throw new Error(violationsResult.error.message);
 
     return {
       locked: false as const,
@@ -78,7 +89,8 @@ export const startAttempt = createServerFn({ method: "POST" })
       competition: comp,
       questions: questions ?? [],
       answers: answers ?? [],
-      questionProgress,
+      questionProgress: progressResult.data,
+      violationCount: violationsResult.data?.length ?? 0,
       newlyCreated,
     };
   });
