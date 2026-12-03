@@ -211,6 +211,9 @@ export const resources = {
           error: "The integrity report could not be loaded.",
           noAttempts: "No exam attempts are available yet.",
           noRegistrationNumber: "Registration Number unavailable",
+          scoreTitle: "Trust score",
+          violationCount: "Recorded violations",
+          snapshotCount: "Snapshots captured",
           band: {
             clean: "No recorded violations",
             medium: "Some recorded violations",
@@ -444,6 +447,9 @@ export const resources = {
           error: "সততা প্রতিবেদন লোড করা যায়নি।",
           noAttempts: "এখনো কোনো পরীক্ষার অংশগ্রহণ পাওয়া যায়নি।",
           noRegistrationNumber: "রেজিস্ট্রেশন নাম্বার পাওয়া যায়নি",
+          scoreTitle: "বিশ্বাসযোগ্যতার স্কোর",
+          violationCount: "রেকর্ড করা লঙ্ঘন",
+          snapshotCount: "সংরক্ষিত ছবির সংখ্যা",
           band: {
             clean: "কোনো লঙ্ঘন রেকর্ড হয়নি",
             medium: "কিছু লঙ্ঘন রেকর্ড হয়েছে",
