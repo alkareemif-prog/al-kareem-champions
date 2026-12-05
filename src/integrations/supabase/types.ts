@@ -27,6 +27,7 @@ export type Database = {
           text_answer: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
           awarded_marks?: number | null
@@ -73,16 +74,17 @@ export type Database = {
           background_url: string | null
           competition_id: string | null
           created_at: string
-          fields: Json
+          fields: NonNullable<Json>
           id: string
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           background_url?: string | null
           competition_id?: string | null
           created_at?: string
-          fields?: Json
+          fields?: NonNullable<Json>
           id?: string
           name: string
           updated_at?: string
@@ -91,7 +93,7 @@ export type Database = {
           background_url?: string | null
           competition_id?: string | null
           created_at?: string
-          fields?: Json
+          fields?: NonNullable<Json>
           id?: string
           name?: string
           updated_at?: string
@@ -120,6 +122,7 @@ export type Database = {
           user_id: string
           verification_code: string
         }
+        ComputedFields: never
         Insert: {
           competition_id: string
           competition_title: string
@@ -156,6 +159,156 @@ export type Database = {
           },
         ]
       }
+      competition_payments: {
+        Row: {
+          amount: number
+          competition_id: string
+          created_at: string
+          id: string
+          payment_method: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_number: string
+          status: string
+          transaction_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          competition_id: string
+          created_at?: string
+          id?: string
+          payment_method: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_number: string
+          status?: string
+          transaction_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          competition_id?: string
+          created_at?: string
+          id?: string
+          payment_method?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_number?: string
+          status?: string
+          transaction_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_payments_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competition_registrations: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_registrations_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competition_rounds: {
+        Row: {
+          competition_id: string
+          created_at: string
+          duration_minutes: number
+          end_at: string
+          exam_type: string
+          id: string
+          pass_mark: number
+          pass_mark_type: string
+          result_publish_at: string
+          round_number: number
+          start_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          duration_minutes?: number
+          end_at: string
+          exam_type: string
+          id?: string
+          pass_mark?: number
+          pass_mark_type?: string
+          result_publish_at: string
+          round_number: number
+          start_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          duration_minutes?: number
+          end_at?: string
+          exam_type?: string
+          id?: string
+          pass_mark?: number
+          pass_mark_type?: string
+          result_publish_at?: string
+          round_number?: number
+          start_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_rounds_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           banner_url: string | null
@@ -165,19 +318,24 @@ export type Database = {
           created_by: string | null
           description: string | null
           duration_minutes: number
+          entry_fee: number
           exam_end: string | null
           exam_start: string | null
+          fee_type: string
           id: string
           negative_mark_value: number
           negative_marking: boolean
+          payment_instructions: string | null
           reg_end: string | null
           reg_start: string | null
           results_published: boolean
+          rules: string | null
           seconds_per_question: number | null
           status: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           banner_url?: string | null
           category?: string | null
@@ -186,14 +344,18 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           duration_minutes?: number
+          entry_fee?: number
           exam_end?: string | null
           exam_start?: string | null
+          fee_type?: string
           id?: string
           negative_mark_value?: number
           negative_marking?: boolean
+          payment_instructions?: string | null
           reg_end?: string | null
           reg_start?: string | null
           results_published?: boolean
+          rules?: string | null
           seconds_per_question?: number | null
           status?: string
           title: string
@@ -207,14 +369,18 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           duration_minutes?: number
+          entry_fee?: number
           exam_end?: string | null
           exam_start?: string | null
+          fee_type?: string
           id?: string
           negative_mark_value?: number
           negative_marking?: boolean
+          payment_instructions?: string | null
           reg_end?: string | null
           reg_start?: string | null
           results_published?: boolean
+          rules?: string | null
           seconds_per_question?: number | null
           status?: string
           title?: string
@@ -229,18 +395,21 @@ export type Database = {
           id: string
           manual_score: number
           rank: number | null
+          round_id: string | null
           started_at: string
           status: string
           submitted_at: string | null
           total_score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_score?: number
           competition_id: string
           id?: string
           manual_score?: number
           rank?: number | null
+          round_id?: string | null
           started_at?: string
           status?: string
           submitted_at?: string | null
@@ -253,6 +422,7 @@ export type Database = {
           id?: string
           manual_score?: number
           rank?: number | null
+          round_id?: string | null
           started_at?: string
           status?: string
           submitted_at?: string | null
@@ -267,12 +437,19 @@ export type Database = {
             referencedRelation: "competitions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "exam_attempts_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "competition_rounds"
+            referencedColumns: ["id"]
+          },
         ]
       }
       proctoring_logs: {
         Row: {
           attempt_id: string
-          details: Json
+          details: NonNullable<Json>
           duration_seconds: number | null
           event_type: string
           id: string
@@ -281,9 +458,10 @@ export type Database = {
           snapshot_path: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
-          details?: Json
+          details?: NonNullable<Json>
           duration_seconds?: number | null
           event_type: string
           id?: string
@@ -294,7 +472,7 @@ export type Database = {
         }
         Update: {
           attempt_id?: string
-          details?: Json
+          details?: NonNullable<Json>
           duration_seconds?: number | null
           event_type?: string
           id?: string
@@ -341,6 +519,7 @@ export type Database = {
           upazila: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_line?: string | null
           created_at?: string
@@ -390,22 +569,25 @@ export type Database = {
           created_at: string
           id: string
           marks: number
-          options: Json
+          options: NonNullable<Json>
           position: number
           prompt: string
           q_type: string
+          round_id: string | null
           word_limit: number | null
         }
+        ComputedFields: never
         Insert: {
           competition_id: string
           correct_option?: number | null
           created_at?: string
           id?: string
           marks?: number
-          options?: Json
+          options?: NonNullable<Json>
           position?: number
           prompt: string
           q_type?: string
+          round_id?: string | null
           word_limit?: number | null
         }
         Update: {
@@ -414,10 +596,11 @@ export type Database = {
           created_at?: string
           id?: string
           marks?: number
-          options?: Json
+          options?: NonNullable<Json>
           position?: number
           prompt?: string
           q_type?: string
+          round_id?: string | null
           word_limit?: number | null
         }
         Relationships: [
@@ -426,6 +609,72 @@ export type Database = {
             columns: ["competition_id"]
             isOneToOne: false
             referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "competition_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_qualifications: {
+        Row: {
+          competition_id: string
+          id: string
+          next_round_id: string | null
+          processed_at: string
+          reason: string
+          round_id: string
+          score: number | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          id?: string
+          next_round_id?: string | null
+          processed_at?: string
+          reason: string
+          round_id: string
+          score?: number | null
+          status: string
+          user_id: string
+        }
+        Update: {
+          competition_id?: string
+          id?: string
+          next_round_id?: string | null
+          processed_at?: string
+          reason?: string
+          round_id?: string
+          score?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_qualifications_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_qualifications_next_round_id_fkey"
+            columns: ["next_round_id"]
+            isOneToOne: false
+            referencedRelation: "competition_rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_qualifications_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "competition_rounds"
             referencedColumns: ["id"]
           },
         ]
@@ -437,6 +686,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -456,6 +706,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_competition_bundle: { Args: { payload: Json }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -464,6 +715,24 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      process_competition_lifecycle: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      register_competition: {
+        Args: {
+          _amount: number
+          _competition_id: string
+          _payment_method: string
+          _sender_number: string
+          _transaction_id: string
+        }
+        Returns: string
+      }
+      review_competition_payment: {
+        Args: { _approve: boolean; _payment_id: string; _review_note?: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "super_admin" | "competition_admin" | "evaluator" | "competitor"
